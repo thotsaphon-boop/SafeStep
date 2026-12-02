@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SafeStep – เดินและปั่นอย่างปลอดภัย</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#f8faf9;--ink:#112220;--muted:#506563;--line:#d3dcd8;--accent:#17806a;--on:#fff;--soft:#dcefe9;--red:#d63a2a;--org:#e8832a;--yel:#e3b02f;--grn:#17a06a;--shadow:0 8px 28px -10px rgba(0,0,0,.35)}
+@media(prefers-color-scheme:dark){:root{--bg:#111d1c;--ink:#e4eeeb;--muted:#9bb2ae;--line:#2a4240;--accent:#3dc9a0;--on:#06201a;--soft:#143a31}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:14px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+#map{position:fixed;inset:0;z-index:0}
+.top{position:fixed;z-index:500;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 0;display:grid;gap:8px;max-width:560px;margin:0 auto;pointer-events:none}
+.top>*{pointer-events:auto}
+.search{display:flex;gap:6px;background:var(--bg);border-radius:14px;box-shadow:var(--shadow);padding:6px}
+.search input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;padding:8px 10px;outline:0}
+.ib{border:0;background:var(--soft);color:var(--accent);border-radius:10px;width:40px;height:40px;font-size:17px;font-weight:700}
+.res{background:var(--bg);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.res button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 14px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:500;box-shadow:0 2px 8px -4px rgba(0,0,0,.3)}
+.chip i{width:11px;height:11px;border-radius:50%;display:block}
+.chip[aria-pressed=false]{opacity:.45}
+.fabs{position:fixed;z-index:500;right:12px;bottom:calc(var(--sh,150px) + 74px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
+.fab{width:46px;height:46px;border-radius:50%;border:0;background:var(--bg);box-shadow:var(--shadow);font-size:19px}
+.sos{width:58px;height:58px;background:var(--red);color:#fff;font-weight:700;font-size:15px}
+.sheet{position:fixed;z-index:600;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -10px 30px -12px rgba(0,0,0,.4);padding:12px 16px 14px;max-height:56vh;overflow:auto}
+.sheet h2{margin:0 0 6px;font-size:16px}.sm{font-size:12.5px;color:var(--muted)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);padding:3px;border-radius:12px;margin:6px 0 10px}
+.seg button{border:0;background:none;border-radius:9px;padding:7px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+.btn{border:0;border-radius:12px;padding:11px 14px;font-weight:600;background:var(--soft);color:var(--accent)}
+.btn.p{background:var(--accent);color:var(--on)}.btn.r{background:var(--red);color:#fff}
+.row{display:flex;gap:8px;margin-top:10px}.row .btn{flex:1}
+.ro{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;border:2px solid var(--line);background:none;border-radius:12px;padding:9px 12px;margin-bottom:6px}
+.ro[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+.ro b{font-size:15px}.badge{font-size:11.5px;font-weight:700;color:#fff;border-radius:999px;padding:1px 9px;white-space:nowrap}
+.warn{border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);border-radius:8px;padding:7px 10px;margin:6px 0;font-size:13px}
+.nav{position:fixed;z-index:700;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border-top:1px solid var(--line)}
+.nav button{border:0;background:none;color:var(--muted);font-size:12px;font-weight:500}
+.nav button[aria-current=true]{color:var(--accent);font-weight:700}.nav span{display:block;font-size:20px;line-height:1.2}
+.page{position:fixed;z-index:650;inset:0 0 calc(58px + env(safe-area-inset-bottom,0px));background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 24px}
+.page>div{max-width:560px;margin:0 auto}
+.page h1{font-size:22px;margin:0 0 4px}.page h3{margin:18px 0 6px;font-size:16px}
+.page ul{margin:0;padding-left:20px}.page li{margin:4px 0}
+.card{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.do{border-left:4px solid var(--grn)}.dont{border-left:4px solid var(--red)}
+.call{display:flex;align-items:center;justify-content:space-between;text-decoration:none;color:#fff;background:var(--red);border-radius:14px;padding:14px 16px;margin:8px 0;font-weight:700;font-size:16px}
+.call.b{background:#2f62a8}.call small{font-weight:400;display:block;opacity:.9}.call .n{font-size:26px}
+.toast{position:fixed;z-index:800;left:12px;right:12px;top:calc(120px + env(safe-area-inset-top,0px));max-width:536px;margin:0 auto;background:var(--c,var(--red));color:#fff;border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);font-weight:500}
+.me{width:18px;height:18px;border-radius:50%;background:#2f7bf0;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,123,240,.25)}
+.pin{font-size:30px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.leaflet-popup-content{font-family:inherit;font-size:13px;margin:12px 14px}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="map"></div>
+
+<div class="top">
+  <div class="search"><input id="q" placeholder="ค้นหาสถานที่ปลายทาง" enterkeyhint="search" aria-label="ค้นหาสถานที่"><button class="ib" id="go" aria-label="Search">⌕</button><button class="ib" id="lg" aria-label="Language">🌐</button></div>
+  <div class="res" id="lgm" hidden></div>
+  <div class="res" id="res" hidden></div>
+  <div class="chips" id="chips"></div>
+</div>
+
+<div class="fabs">
+  <button class="fab" id="loc" aria-label="ตำแหน่งของฉัน">◎</button>
+  <button class="fab sos" id="sos" aria-label="ฉุกเฉิน">SOS</button>
+</div>
+
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast" hidden role="alert"></div>
+
+<div class="page" id="p-tips" hidden><div id="tips"></div></div>
+<div class="page" id="p-sos" hidden><div id="sosp"></div></div>
+
+<nav class="nav">
+  <button data-v="map" aria-current="true"><span>🗺️</span>แผนที่</button>
+  <button data-v="tips"><span>🛡️</span>วิธีปลอดภัย</button>
+  <button data-v="sos"><span>🚨</span>ฉุกเฉิน</button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+var D={"th": ["อันตรายสูง", "เสี่ยงปานกลาง", "ระวังเป็นพิเศษ", "ซอยเปลี่ยว ไฟส่องสว่างน้อย", "เลี่ยงเดินคนเดียวหลังมืด เดินกลางถนนใหญ่แทน และเก็บมือถือไว้ในกระเป๋า", "ใต้สะพานลอย/ทางเปลี่ยวมืด", "หลีกเลี่ยงช่วงดึก ถ้าต้องผ่านให้เดินเร็วและโทรคุยกับคนรู้จัก", "ทางเท้าแคบ รถวิ่งเร็ว", "เดินสวนทางรถ ห่างขอบถนน และไม่ใช้หูฟังทั้งสองข้าง", "ทางแยกเกิดอุบัติเหตุบ่อย", "หยุดมองซ้าย-ขวา-ซ้ายก่อนข้าม จักรยานให้ลงจูงข้ามแยก", "ทางข้ามไม่มีสัญญาณไฟ", "สบตาคนขับก่อนข้าม และข้ามทีละเลนเมื่อรถจอดสนิท", "ทางโค้งอับสายตา", "จักรยานชะลอก่อนโค้ง เปิดไฟหน้า-หลัง และชิดซ้ายเสมอ", "ตลาดนัด คนและรถหนาแน่น", "ระวังกระเป๋าถูกล้วง และระวังรถถอย", "ป้อมตำรวจ (ตัวอย่าง)", "ร้านสะดวกซื้อ 24 ชม. (ตัวอย่าง)", "ปั๊มน้ำมัน เปิด 24 ชม. (ตัวอย่าง)", "จุดปลอดภัย", "เข้าไปขอความช่วยเหลือได้", "แดง อันตรายสูง", "ส้ม เสี่ยงปานกลาง", "เหลือง ระวัง", "เขียว จุดปลอดภัย", "อุปกรณ์นี้ไม่รองรับ GPS", "เปิดสิทธิ์ตำแหน่งเพื่อใช้งานเต็มรูปแบบ (ตอนนี้ใช้จุดตัวอย่างกลางกรุงเทพฯ)", "ไม่พบสถานที่", "ค้นหาไม่ได้ ตรวจสอบอินเทอร์เน็ต", "ไปที่นี่", "ปลายทางที่เลือก", "กำลังหาเส้นทาง…", "ดึงเส้นทางจริงไม่ได้ แสดงเส้นตรงแทน", "ปลอดภัยที่สุด", "เร็วที่สุด", "เสี่ยงสูง", "เสี่ยงกลาง", "เสี่ยงต่ำ", "เดินบนทางเท้า ถ้าไม่มีให้เดินสวนทางรถ", "ข้ามที่ทางม้าลาย/สะพานลอย ไม่ก้มดูมือถือ", "เลือกทางที่มีไฟและมีคน หลังมืดอย่าลัดซอยเปลี่ยว", "สวมหมวกกันน็อก เปิดไฟหน้า-หลังทุกครั้งที่มืดหรือฝนตก", "ปั่นชิดซ้าย ให้สัญญาณมือก่อนเลี้ยว ลงจูงข้ามแยกใหญ่", "เว้นระยะจากรถบรรทุก/รถเมล์ อยู่นอกจุดอับสายตา", "กำลังเดินทางไป ", "ระบบเตือนเมื่อเข้าใกล้จุดเสี่ยง · เหลือประมาณ ", "นาที", "ขอความช่วยเหลือ", "จบการเดินทาง", "ไป ", "เดิน", "จักรยาน", "กม.", "ทางเลือก", "จุดที่ต้องระวังบนเส้นทางนี้", "ไม่พบจุดเสี่ยงบนเส้นทางนี้ในข้อมูลตัวอย่าง", "ระหว่างทาง:", "เริ่มเดินทาง", "จำลองการเดิน", "ยกเลิก", "เดินและปั่นอย่างปลอดภัย", "พิมพ์ชื่อสถานที่ หรือแตะบนแผนที่แล้วกด “ไปที่นี่” เพื่อดูเส้นทางพร้อมจุดเสี่ยง วงสีแดง/ส้ม/เหลืองคือระดับความเสี่ยง วงเขียวคือจุดที่ขอความช่วยเหลือได้ (ข้อมูลจำลองเพื่อสาธิต ไม่ใช่สถิติจริง)", "ถึงที่หมายแล้ว 🎉", "อ่านตำแหน่งไม่ได้", "วิธีเดินและปั่นให้ปลอดภัย", "คำแนะนำทั่วไปเพื่อลดความเสี่ยง ไม่ได้ทดแทนกฎจราจรและการตัดสินใจของคุณ", "ความหมายของสีบนแผนที่", "แดง = อันตรายสูง เลี่ยงถ้าทำได้ · ", "ส้ม = เสี่ยงปานกลาง · ", "เหลือง = ระวังเป็นพิเศษ · ", "เขียว = จุดปลอดภัย (ตำรวจ ร้าน 24 ชม.)", "การเดิน: ควรทำ", "เดินบนทางเท้า หากไม่มีให้เดินริมขวาสวนทางรถ", "ข้ามถนนที่ทางม้าลายหรือสะพานลอย มองซ้าย-ขวา-ซ้ายก่อนเสมอ", "สวมเสื้อสีสว่างหรือมีแถบสะท้อนแสงเมื่อเดินตอนมืด", "วางแผนเส้นทางก่อน เลือกถนนที่มีไฟและมีผู้คน", "แชร์ตำแหน่งสดกับคนที่ไว้ใจ และชาร์จมือถือให้เต็ม", "เดินอย่างมั่นใจ มองรอบตัว สังเกตทางหนีและร้านที่เปิดอยู่", "การเดิน: ไม่ควรทำ", "ก้มเล่นมือถือหรือใส่หูฟังดังขณะข้ามถนน", "ลัดซอยเปลี่ยว ใต้สะพานมืด หรือที่ไม่มีคนหลังมืด", "เดินคนเดียวขณะมึนเมา", "ถือของมีค่าไว้นอกกระเป๋า หรือเดินใกล้ขอบถนนด้านที่รถผ่านเร็ว", "ถ้ารู้สึกว่าถูกตามหรือไม่ปลอดภัย", "เปลี่ยนทิศหรือข้ามถนนเพื่อดูว่ามีคนตามหรือไม่", "เดินเข้าร้านสะดวกซื้อ ป้อมตำรวจ หรือที่ที่มีคนเยอะ (วงเขียวบนแผนที่)", "โทร 191 หรือกดปุ่ม SOS ในแอป และบอกตำแหน่งที่อยู่", "ส่งเสียงดังเรียกคนช่วยหากถูกเข้าใกล้ อย่าขัดขืนหากมีอาวุธ ให้ความปลอดภัยของชีวิตมาก่อน", "การใช้จักรยานให้ปลอดภัย", "อุปกรณ์", "สวมหมวกกันน็อกทุกครั้ง", "ไฟหน้าขาว ไฟท้ายแดง และแผ่นสะท้อนแสงเมื่อมืดหรือฝนตก", "เบรกและยางลมต้องพร้อมก่อนออกเดินทาง", "บนถนน", "ปั่นชิดซ้ายและไปทางเดียวกับรถ ห้ามปั่นสวนทาง", "ให้สัญญาณมือก่อนเลี้ยวหรือหยุด", "เว้นระยะห่างจากรถจอดข้างทาง เผื่อประตูรถเปิด", "อยู่นอกจุดอับสายตาของรถบรรทุกและรถเมล์", "ลงจูงเมื่อข้ามแยกใหญ่หรือทางข้ามที่รถเร็ว", "ไม่ใส่หูฟังและไม่ใช้มือถือขณะปั่น", "เมื่อเกิดอุบัติเหตุ", "ตั้งสติ ย้ายตัวเองออกจากถนนถ้าทำได้", "โทร 1669 หากบาดเจ็บ หรือ 191 หากมีเหตุอาชญากรรม", "อย่าขยับผู้บาดเจ็บที่สงสัยว่ากระดูกคอหรือหลังหัก", "ถ่ายรูปที่เกิดเหตุและเก็บข้อมูลคู่กรณีเมื่อปลอดภัย", "ฉุกเฉิน", "แตะเพื่อโทรทันที (เบอร์ในประเทศไทย โทรฟรี)", "ตำรวจ", "เหตุอาชญากรรม ถูกคุกคาม ถูกติดตาม", "รถพยาบาล/แพทย์ฉุกเฉิน", "บาดเจ็บ ป่วยหนัก อุบัติเหตุ", "ดับเพลิง", "เหตุไฟไหม้", "ตำรวจท่องเที่ยว", "นักท่องเที่ยว/ผู้ใช้ภาษาอังกฤษ", "ตำรวจทางหลวง", "อุบัติเหตุบนทางหลวง", "แชร์ตำแหน่งของฉัน", "ไปจุดปลอดภัยใกล้สุด", "เมื่อโทรแล้ว ให้บอกชื่อ สถานการณ์ และสถานที่หรือจุดสังเกตใกล้ตัว หากพูดไม่ได้ให้ส่งข้อความหรือแชร์ตำแหน่งให้คนที่ไว้ใจ", "ฉันต้องการความช่วยเหลือ ตำแหน่งของฉัน: ", "ตำแหน่งของฉัน", "คัดลอกลิงก์ตำแหน่งแล้ว ส่งให้คนที่ไว้ใจได้เลย", "ค้นหาสถานที่ปลายทาง", "แผนที่", "วิธีปลอดภัย", "ภาษา"], "en": ["High danger", "Moderate risk", "Use extra caution", "Isolated alley, poor lighting", "Avoid walking alone after dark. Stay on main roads and keep your phone in your bag.", "Dark underpass / deserted path", "Avoid late at night. If you must pass, walk briskly and stay on the phone with someone.", "Narrow sidewalk, fast traffic", "Walk facing traffic, keep away from the curb, and don't wear earphones in both ears.", "Accident-prone intersection", "Stop and look left-right-left before crossing. Cyclists: dismount and walk across.", "Crossing without signal", "Make eye contact with drivers and cross one lane at a time once cars have fully stopped.", "Blind curve", "Cyclists: slow down before the bend, use front and rear lights, and keep left.", "Night market, crowded with people and vehicles", "Watch for pickpockets and reversing vehicles.", "Police box (sample)", "24-hr convenience store (sample)", "24-hr gas station (sample)", "Safe point", "You can go in and ask for help", "Red: high danger", "Orange: moderate risk", "Yellow: caution", "Green: safe point", "This device doesn't support GPS", "Enable location permission for full features (using a sample point in central Bangkok for now)", "No places found", "Search failed. Check your internet connection", "Go here", "Selected destination", "Finding routes…", "Couldn't get a real route; showing a straight line instead", "Safest", "Fastest", "High risk", "Medium risk", "Low risk", "Walk on the sidewalk; if none, walk facing traffic", "Cross at crosswalks/overpasses; don't look down at your phone", "Choose lit, busy streets; avoid isolated alleys after dark", "Wear a helmet; use front and rear lights when dark or raining", "Keep left, signal before turning, and dismount at big intersections", "Keep away from trucks/buses and stay out of blind spots", "Heading to ", "You'll be warned when approaching risk spots · about ", "min", "Get help", "End trip", "Go to ", "Walk", "Bicycle", "km", "Alternative", "Spots to watch on this route", "No risk spots on this route in the sample data", "On the way:", "Start trip", "Simulate walk", "Cancel", "Walk and ride safely", "Type a place name, or tap the map and press “Go here” to see a route with risk spots. Red/orange/yellow circles show risk levels; green circles are places where you can ask for help (demo data, not real statistics).", "You've arrived 🎉", "Couldn't read your location", "How to walk and ride safely", "General tips to reduce risk. They don't replace traffic laws or your own judgment.", "What the map colors mean", "Red = high danger, avoid if possible · ", "Orange = moderate risk · ", "Yellow = extra caution · ", "Green = safe point (police, 24-hr stores)", "Walking: Do", "Walk on the sidewalk; if none, keep to the side facing oncoming traffic", "Cross at crosswalks or overpasses; always look left-right-left", "Wear bright clothing or reflective strips when walking in the dark", "Plan your route first; choose lit streets with people around", "Share your live location with someone you trust and keep your phone charged", "Walk confidently, look around, and note exits and open shops", "Walking: Don't", "Look down at your phone or wear loud earphones while crossing", "Take shortcuts through isolated alleys, dark underpasses, or empty areas after dark", "Walk alone while intoxicated", "Carry valuables in your hand or walk close to the curb where traffic is fast", "If you feel followed or unsafe", "Change direction or cross the street to see if anyone follows", "Go into a convenience store, police box, or crowded place (green circles on the map)", "Call 191 or press SOS in the app and say where you are", "Shout for help if approached. Don't resist if there's a weapon; your life comes first", "Cycling safely", "Equipment", "Always wear a helmet", "White front light, red rear light, and reflectors when dark or raining", "Brakes and tires must be ready before you set off", "On the road", "Ride on the left with traffic; never ride against it", "Signal with your hand before turning or stopping", "Keep clear of parked cars in case a door opens", "Stay out of the blind spots of trucks and buses", "Dismount at big intersections or fast crossings", "Don't wear earphones or use your phone while riding", "If an accident happens", "Stay calm and get off the road if you can", "Call 1669 if injured, or 191 if it's a crime", "Don't move an injured person with a suspected neck or back injury", "Take photos of the scene and collect the other party's details when safe", "Emergency", "Tap to call now (Thailand numbers, free)", "Police", "Crime, harassment, being followed", "Ambulance / emergency medical", "Injury, serious illness, accident", "Fire department", "Fire", "Tourist Police", "Tourists / English-speaking assistance", "Highway Police", "Highway accidents", "Share my location", "Nearest safe point", "After calling, give your name, the situation, and your location or nearby landmarks. If you can't speak, send a message or share your location with someone you trust.", "I need help. My location: ", "My location", "Location link copied. Send it to someone you trust", "Search for a destination", "Map", "Safety tips", "Language"], "zh": ["高度危险", "中等风险", "需特别小心", "偏僻小巷，照明不足", "天黑后避免独自步行，走大马路，手机放进包里。", "昏暗的天桥下/偏僻小路", "深夜请避开；必须经过时请快步通过并与熟人通话。", "人行道狭窄，车速快", "面向来车方向行走，远离路缘，不要双耳戴耳机。", "事故多发路口", "过马路前先看左-右-左；骑行者请下车推行过路口。", "无信号灯的人行横道", "先与司机对视，待车辆完全停稳后逐条车道通过。", "视线受阻的弯道", "骑行者弯前减速，开前后灯，并靠左行驶。", "夜市，人多车多", "小心扒手和倒车的车辆。", "警务亭（示例）", "24小时便利店（示例）", "24小时加油站（示例）", "安全点", "可进入求助", "红色：高度危险", "橙色：中等风险", "黄色：注意", "绿色：安全点", "此设备不支持GPS", "请开启定位权限以使用完整功能（目前使用曼谷市中心的示例位置）", "未找到地点", "搜索失败，请检查网络", "去这里", "所选目的地", "正在规划路线…", "无法获取真实路线，改为显示直线", "最安全", "最快", "高风险", "中风险", "低风险", "走人行道；没有人行道时，面向来车方向行走", "在斑马线/天桥过马路，不要低头看手机", "选择有灯光、有行人的路；天黑后不要抄偏僻小巷", "戴头盔；天黑或下雨时开前后灯", "靠左骑行，转弯前打手势，大路口下车推行", "与卡车/公交车保持距离，避开视野盲区", "正在前往", "接近风险点时会提醒你 · 预计还需", "分钟", "请求帮助", "结束行程", "前往", "步行", "自行车", "公里", "备选", "此路线上需注意的地点", "在示例数据中，此路线上没有风险点", "途中：", "开始行程", "模拟步行", "取消", "安全步行与骑行", "输入地点名称，或点按地图后按“去这里”，即可查看带风险点的路线。红/橙/黄圈代表风险等级，绿圈是可求助的地点（演示数据，非真实统计）。", "已到达目的地 🎉", "无法获取位置", "安全步行与骑行指南", "降低风险的一般建议，不能替代交通规则和你自己的判断。", "地图颜色含义", "红 = 高度危险，尽量避开 ·", "橙 = 中等风险 ·", "黄 = 需特别小心 ·", "绿 = 安全点（警察、24小时商店）", "步行：应该做", "走人行道；没有时靠路边面向来车方向行走", "在斑马线或天桥过马路，始终先看左-右-左", "夜间步行穿亮色衣服或反光条", "先规划路线，选择有灯光、有人的道路", "与信任的人共享实时位置，并保持手机电量充足", "自信行走，留意四周，记住出口和营业的店铺", "步行：不应该做", "过马路时低头看手机或戴着大声的耳机", "天黑后抄偏僻小巷、昏暗天桥下或无人区域", "醉酒时独自行走", "把贵重物品拿在手里，或在车快的一侧贴近路缘行走", "如果觉得被跟踪或不安全", "改变方向或穿过马路，看看是否有人跟着", "走进便利店、警务亭或人多的地方（地图上的绿圈）", "拨打191或点按应用内的SOS，并说明所在位置", "被接近时大声呼救。若对方持有武器，请勿反抗，生命安全第一", "安全骑行", "装备", "每次都戴头盔", "天黑或下雨时，白色前灯、红色尾灯和反光片", "出发前确保刹车和轮胎正常", "道路上", "靠左与车流同向骑行，切勿逆行", "转弯或停车前用手势示意", "与路边停放的车辆保持距离，以防车门突然打开", "避开卡车和公交车的视野盲区", "大路口或车速快的路口请下车推行", "骑行时不要戴耳机或使用手机", "发生事故时", "保持冷静，可能的话离开车道", "受伤请拨打1669，涉及犯罪请拨打191", "疑似颈部或背部受伤的伤者不要移动", "安全时拍摄现场照片并记录对方信息", "紧急求助", "点按即可拨打（泰国号码，免费）", "警察", "犯罪、骚扰、被跟踪", "救护车/紧急医疗", "受伤、重病、事故", "消防", "火灾", "旅游警察", "游客/英语协助", "高速公路警察", "高速公路事故", "分享我的位置", "最近的安全点", "拨通后请说明姓名、情况以及你的位置或附近地标。如果无法说话，请发消息或把位置分享给信任的人。", "我需要帮助，我的位置：", "我的位置", "位置链接已复制，请发给信任的人", "搜索目的地", "地图", "安全指南", "语言"], "ja": ["危険度が高い", "中程度のリスク", "特に注意", "人通りのない路地、照明が少ない", "暗くなってから一人で歩くのは避け、大通りを歩き、スマホはバッグにしまいましょう。", "暗い高架下／人気のない道", "深夜は避けてください。通る場合は早足で、知人と通話しながら通りましょう。", "歩道が狭く車が速い", "車と向かい合う側を歩き、縁石から離れ、両耳イヤホンは避けましょう。", "事故の多い交差点", "渡る前に左→右→左を確認。自転車は降りて押して渡りましょう。", "信号のない横断歩道", "運転手と目を合わせ、車が完全に止まってから1車線ずつ渡りましょう。", "見通しの悪いカーブ", "自転車はカーブ前で減速し、前後ライトを点け、左側を走りましょう。", "ナイトマーケット、人と車で混雑", "スリとバックする車に注意。", "交番（サンプル）", "24時間営業のコンビニ（サンプル）", "24時間営業のガソリンスタンド（サンプル）", "安全スポット", "中に入って助けを求められます", "赤：危険度高", "オレンジ：中程度のリスク", "黄：注意", "緑：安全スポット", "この端末はGPSに対応していません", "全機能を使うには位置情報を許可してください（現在はバンコク中心部のサンプル地点を使用）", "場所が見つかりません", "検索できません。ネット接続を確認してください", "ここへ行く", "選択した目的地", "ルートを検索中…", "実際のルートを取得できず、直線を表示します", "最も安全", "最速", "高リスク", "中リスク", "低リスク", "歩道を歩く。ない場合は車と向かい合って歩く", "横断歩道・歩道橋で渡り、スマホを見ない", "明るく人通りのある道を選び、暗くなったら人気のない路地は避ける", "ヘルメットを着用し、暗い時や雨の時は前後ライトを点ける", "左側通行、曲がる前に手信号、大きな交差点では降りて渡る", "トラックやバスから離れ、死角を避ける", "移動中：", "危険箇所に近づくと警告します · 残り約", "分", "助けを求める", "移動を終了", "目的地：", "徒歩", "自転車", "km", "別ルート", "このルートの注意箇所", "サンプルデータでは、このルートに危険箇所はありません", "道中：", "移動開始", "歩行シミュレーション", "キャンセル", "安全に歩く・走る", "場所名を入力するか、地図をタップして「ここへ行く」を押すと、危険箇所付きのルートが表示されます。赤・オレンジ・黄の円はリスクレベル、緑の円は助けを求められる場所です（デモ用データで、実際の統計ではありません）。", "到着しました 🎉", "位置情報を取得できません", "安全に歩く・自転車に乗る方法", "リスクを減らす一般的なヒントです。交通ルールやご自身の判断に代わるものではありません。", "地図の色の意味", "赤＝危険度高、できれば避ける ·", "オレンジ＝中程度のリスク ·", "黄＝特に注意 ·", "緑＝安全スポット（警察、24時間営業の店）", "歩行：すること", "歩道を歩く。ない場合は車と向かい合う端を歩く", "横断歩道や歩道橋で渡り、必ず左→右→左を確認", "暗い時は明るい服や反射材を身につける", "先にルートを計画し、明るく人のいる道を選ぶ", "信頼できる人にリアルタイム位置を共有し、スマホを充電しておく", "堂々と歩き、周囲を見て、出口や開いている店を確認", "歩行：しないこと", "横断中にスマホを見る、大音量のイヤホンをする", "暗くなってから人気のない路地や暗い高架下、無人の場所を近道する", "酔っている時に一人で歩く", "貴重品を手に持つ、車が速い側の縁石近くを歩く", "つけられている・危険を感じたら", "向きを変えるか道を渡って、つけられていないか確認", "コンビニ、交番、人の多い場所に入る（地図の緑の円）", "191に電話するかアプリのSOSを押し、居場所を伝える", "近づかれたら大声で助けを呼ぶ。武器がある場合は抵抗せず、命を最優先に", "安全な自転車の乗り方", "装備", "必ずヘルメットを着用", "暗い時や雨の時は白い前ライト、赤い後ライト、反射板", "出発前にブレーキとタイヤを点検", "道路上で", "車と同じ向きに左側を走り、逆走しない", "曲がる前・止まる前に手信号を出す", "ドアが開く可能性があるので駐車車両から離れる", "トラックやバスの死角に入らない", "大きな交差点や車が速い横断では降りて押す", "運転中はイヤホンやスマホを使わない", "事故が起きたら", "落ち着いて、可能なら道路から離れる", "けがは1669、犯罪は191に電話", "首や背中の損傷が疑われる人は動かさない", "安全になったら現場を撮影し、相手の情報を控える", "緊急", "タップして今すぐ電話（タイの番号・無料）", "警察", "犯罪、嫌がらせ、つけられている", "救急車／救急医療", "けが、重病、事故", "消防", "火災", "ツーリストポリス", "旅行者／英語対応", "高速道路警察", "高速道路の事故", "現在地を共有", "最寄りの安全スポット", "電話がつながったら、名前・状況・現在地や近くの目印を伝えてください。話せない場合はメッセージを送るか、信頼できる人に位置を共有してください。", "助けが必要です。現在地：", "現在地", "位置リンクをコピーしました。信頼できる人に送ってください", "目的地を検索", "地図", "安全のヒント", "言語"], "ko": ["매우 위험", "중간 위험", "특별 주의", "외진 골목, 조명 부족", "어두워진 뒤에는 혼자 걷지 말고 큰길로 다니며 휴대폰은 가방에 넣으세요.", "어두운 고가 아래/인적 드문 길", "늦은 밤에는 피하세요. 지나가야 한다면 빠르게 걷고 지인과 통화하세요.", "좁은 인도, 차량 속도 빠름", "차량을 마주 보며 걷고, 연석에서 떨어지고, 양쪽 귀에 이어폰을 끼지 마세요.", "사고 다발 교차로", "건너기 전 좌-우-좌를 확인하세요. 자전거는 내려서 끌고 건너세요.", "신호등 없는 횡단보도", "운전자와 눈을 맞추고, 차가 완전히 멈추면 한 차로씩 건너세요.", "시야가 가려진 커브", "자전거는 커브 전에 속도를 줄이고 전후 라이트를 켜고 좌측으로 주행하세요.", "야시장, 사람과 차량 혼잡", "소매치기와 후진하는 차량을 조심하세요.", "경찰 초소 (샘플)", "24시간 편의점 (샘플)", "24시간 주유소 (샘플)", "안전 지점", "들어가서 도움을 요청할 수 있습니다", "빨강: 매우 위험", "주황: 중간 위험", "노랑: 주의", "초록: 안전 지점", "이 기기는 GPS를 지원하지 않습니다", "모든 기능을 쓰려면 위치 권한을 켜세요 (현재는 방콕 중심의 샘플 지점 사용)", "장소를 찾을 수 없습니다", "검색할 수 없습니다. 인터넷 연결을 확인하세요", "여기로 가기", "선택한 목적지", "경로 찾는 중…", "실제 경로를 가져올 수 없어 직선으로 표시합니다", "가장 안전", "가장 빠름", "위험 높음", "위험 보통", "위험 낮음", "인도로 걷고, 없으면 차량을 마주 보며 걸으세요", "횡단보도/육교로 건너고 휴대폰을 보지 마세요", "조명이 있고 사람이 있는 길을 고르고, 어두우면 외진 골목은 피하세요", "헬멧을 쓰고, 어둡거나 비 올 때는 전후 라이트를 켜세요", "좌측 통행, 회전 전 수신호, 큰 교차로에서는 내려서 건너세요", "트럭/버스와 거리를 두고 사각지대를 피하세요", "이동 중: ", "위험 지점에 가까워지면 경고합니다 · 약 ", "분 남음", "도움 요청", "이동 종료", "목적지: ", "도보", "자전거", "km", "다른 경로", "이 경로에서 주의할 지점", "샘플 데이터상 이 경로에는 위험 지점이 없습니다", "가는 길에:", "이동 시작", "걷기 시뮬레이션", "취소", "안전하게 걷고 달리기", "장소 이름을 입력하거나 지도를 눌러 “여기로 가기”를 누르면 위험 지점이 표시된 경로를 볼 수 있습니다. 빨강/주황/노랑 원은 위험 수준, 초록 원은 도움을 요청할 수 있는 곳입니다 (시연용 데이터이며 실제 통계가 아닙니다).", "도착했습니다 🎉", "위치를 읽을 수 없습니다", "안전하게 걷고 자전거 타는 방법", "위험을 줄이기 위한 일반적인 조언이며 교통법규와 본인의 판단을 대체하지 않습니다.", "지도 색상의 의미", "빨강 = 매우 위험, 가능하면 피하기 · ", "주황 = 중간 위험 · ", "노랑 = 특별 주의 · ", "초록 = 안전 지점 (경찰, 24시간 매장)", "도보: 해야 할 것", "인도로 걷고, 없으면 차량을 마주 보는 쪽 가장자리로 걸으세요", "횡단보도나 육교로 건너고 항상 좌-우-좌를 확인하세요", "어두울 때는 밝은 옷이나 반사띠를 착용하세요", "먼저 경로를 계획하고 조명이 있고 사람이 있는 길을 고르세요", "믿을 만한 사람과 실시간 위치를 공유하고 휴대폰을 충전해 두세요", "당당하게 걷고 주변을 살피며 출구와 열린 가게를 확인하세요", "도보: 하지 말아야 할 것", "건너는 중 휴대폰을 보거나 큰 소리로 이어폰을 사용하는 것", "어두워진 뒤 외진 골목, 어두운 고가 아래, 인적 없는 곳으로 지름길 가기", "취한 상태로 혼자 걷기", "귀중품을 손에 들거나 차가 빠른 쪽 연석 가까이 걷기", "누군가 따라오거나 불안할 때", "방향을 바꾸거나 길을 건너 따라오는 사람이 있는지 확인하세요", "편의점, 경찰 초소, 사람이 많은 곳으로 들어가세요 (지도의 초록 원)", "191에 전화하거나 앱의 SOS를 누르고 위치를 알리세요", "접근하면 큰 소리로 도움을 요청하세요. 흉기가 있으면 저항하지 말고 생명이 최우선입니다", "안전한 자전거 이용", "장비", "항상 헬멧 착용", "어둡거나 비 올 때 흰색 전조등, 빨간 후미등, 반사판", "출발 전 브레이크와 타이어를 점검하세요", "도로에서", "차량과 같은 방향으로 좌측 주행, 역주행 금지", "회전하거나 멈추기 전에 수신호를 하세요", "문이 열릴 수 있으니 주차된 차에서 떨어지세요", "트럭과 버스의 사각지대를 피하세요", "큰 교차로나 차가 빠른 횡단에서는 내려서 끌고 가세요", "주행 중 이어폰이나 휴대폰을 사용하지 마세요", "사고가 났을 때", "침착하게 가능하면 도로에서 벗어나세요", "부상은 1669, 범죄는 191로 전화하세요", "목이나 허리 부상이 의심되는 사람은 움직이지 마세요", "안전해지면 현장을 촬영하고 상대방 정보를 확보하세요", "긴급", "눌러서 바로 전화 (태국 번호, 무료)", "경찰", "범죄, 괴롭힘, 미행", "구급차/응급 의료", "부상, 중병, 사고", "소방", "화재", "관광경찰", "관광객/영어 지원", "고속도로 경찰", "고속도로 사고", "내 위치 공유", "가장 가까운 안전 지점", "전화가 연결되면 이름, 상황, 위치나 주변 지형지물을 말하세요. 말할 수 없으면 메시지를 보내거나 믿을 만한 사람에게 위치를 공유하세요.", "도움이 필요합니다. 내 위치: ", "내 위치", "위치 링크를 복사했습니다. 믿을 만한 사람에게 보내세요", "목적지 검색", "지도", "안전 팁", "언어"]};
+var LG=[['th','ไทย'],['en','English'],['zh','中文'],['ja','日本語'],['ko','한국어']],lang='en';
+try{var sv=localStorage.getItem('ss_lang');if(sv&&D[sv])lang=sv;else{var nl=(navigator.language||'en').slice(0,2);if(D[nl])lang=nl}}catch(e){}
+function T(i){return D[lang][i]||D.th[i]}
+
+var LV={red:{c:'#d63a2a',get n(){return T(0)},w:3},org:{c:'#e8832a',get n(){return T(1)},w:2},yel:{c:'#e3b02f',get n(){return T(2)},w:1}};
+var map=L.map('map',{zoomControl:false}).setView([13.7563,100.5018],15);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+L.control.zoom({position:'topright'}).addTo(map);
+var S={mode:'walk',me:null,dest:null,routes:[],sel:0,watch:null,trip:false,seen:{},sim:null,zones:[],safe:[]};
+var layers={red:L.layerGroup().addTo(map),org:L.layerGroup().addTo(map),yel:L.layerGroup().addTo(map),grn:L.layerGroup().addTo(map)};
+var routeLayer=L.layerGroup().addTo(map),meMark=null,destMark=null;
+
+/* ---------- sample risk data (relative to a centre point) ---------- */
+function build(c){S.c=c;
+  var o=function(a,b){return [c[0]+a,c[1]+b]};
+  S.zones=[
+   {l:'red',p:o(.004,.003),r:150,t:''+T(3)+'',a:''+T(4)+''},
+   {l:'red',p:o(-.006,-.004),r:130,t:''+T(5)+'',a:''+T(6)+''},
+   {l:'org',p:o(.002,-.005),r:140,t:''+T(7)+'',a:''+T(8)+'',f:'both'},
+   {l:'org',p:o(-.003,.005),r:120,t:''+T(9)+'',a:''+T(10)+''},
+   {l:'yel',p:o(.007,-.002),r:100,t:''+T(11)+'',a:''+T(12)+''},
+   {l:'yel',p:o(.001,.006),r:90,t:''+T(13)+'',a:''+T(14)+'',f:'bike'},
+   {l:'yel',p:o(-.005,.001),r:90,t:''+T(15)+'',a:''+T(16)+''}
+  ];
+  S.safe=[
+   {p:o(.003,-.001),t:''+T(17)+'',k:'🚓'},{p:o(-.002,-.002),t:''+T(18)+'',k:'🏪'},
+   {p:o(.005,.005),t:''+T(18)+'',k:'🏪'},{p:o(-.004,.003),t:''+T(19)+'',k:'⛽'}
+  ];
+  Object.keys(layers).forEach(function(k){layers[k].clearLayers()});
+  S.zones.forEach(function(z){
+    var m=LV[z.l];
+    L.circle(z.p,{radius:z.r,color:m.c,weight:2,fillColor:m.c,fillOpacity:.25}).addTo(layers[z.l])
+     .bindPopup('<b style="color:'+m.c+'">● '+m.n+'</b><br><b>'+z.t+'</b><br>'+z.a);
+  });
+  S.safe.forEach(function(s){
+    L.marker(s.p,{icon:L.divIcon({className:'',html:'<div style="background:#17a06a;color:#fff;border:2px solid #fff;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;font-size:15px;box-shadow:0 2px 6px rgba(0,0,0,.4)">'+s.k+'</div>',iconSize:[30,30]})})
+     .addTo(layers.grn).bindPopup('<b style="color:#17a06a">● '+T(20)+'</b><br>'+s.t+'<br>'+T(21)+'');
+  });
+}
+function drawChips(){var old={};document.querySelectorAll('.chip').forEach(function(b){old[b.dataset.l]=b.getAttribute('aria-pressed')});var chips=[['red',''+T(22)+''],['org',''+T(23)+''],['yel',''+T(24)+''],['grn',''+T(25)+'']];
+$('#chips').innerHTML=chips.map(function(c){var col=c[0]=='grn'?'var(--grn)':LV[c[0]].c;return '<button class="chip" aria-pressed="'+(old[c[0]]||'true')+'" data-l="'+c[0]+'"><i style="background:'+col+'"></i>'+c[1]+'</button>'}).join('')}
+$('#chips').onclick=function(e){var b=e.target.closest('.chip');if(!b)return;var on=b.getAttribute('aria-pressed')!='true';b.setAttribute('aria-pressed',on);var g=layers[b.dataset.l];on?g.addTo(map):map.removeLayer(g)};
+
+/* ---------- utils ---------- */
+function hav(a,b){var R=6371000,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)*Math.sin(dn/2);return 2*R*Math.asin(Math.sqrt(x))}
+function toast(msg,col,ms){var t=$('#toast');t.textContent=msg;t.style.setProperty('--c',col||'var(--red)');t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){t.hidden=true},ms||6000)}
+function zonesFor(){return S.zones.filter(function(z){return !z.f||z.f=='both'||z.f==S.mode||(z.f=='bike'&&S.mode=='bike')})}
+function setSheetH(){document.documentElement.style.setProperty('--sh',$('#sheet').offsetHeight+'px')}
+
+/* ---------- location ---------- */
+function setMe(ll,center){
+  S.me=ll;
+  if(!meMark)meMark=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[18,18]}),zIndexOffset:900}).addTo(map);else meMark.setLatLng(ll);
+  if(center)map.setView(ll,16);
+  if(S.trip)checkZones(ll);
+}
+var first=true;
+function locate(){
+  if(!navigator.geolocation){toast(''+T(26)+'','var(--org)');return}
+  navigator.geolocation.getCurrentPosition(function(p){
+    var ll=[p.coords.latitude,p.coords.longitude];
+    if(first){build(ll);first=false}
+    setMe(ll,true);render();
+  },function(){toast(''+T(27)+'','var(--org)',5000)},{enableHighAccuracy:true,timeout:10000});
+}
+$('#loc').onclick=locate;
+
+/* ---------- search & destination ---------- */
+function search(){
+  var q=$('#q').value.trim();if(!q)return;
+  fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language='+lang+'&q='+encodeURIComponent(q)).then(function(r){return r.json()}).then(function(a){
+    var box=$('#res');box.innerHTML='';box.hidden=false;
+    if(!a.length){box.innerHTML='<button>'+T(28)+'</button>';return}
+    a.forEach(function(x){var b=document.createElement('button');b.textContent=x.display_name;b.onclick=function(){box.hidden=true;setDest([+x.lat,+x.lon],x.display_name.split(',')[0])};box.appendChild(b)});
+  }).catch(function(){toast(''+T(29)+'','var(--org)')});
+}
+$('#go').onclick=search;$('#q').onkeydown=function(e){if(e.key=='Enter')search()};
+map.on('click',function(e){
+  $('#res').hidden=true;
+  L.popup().setLatLng(e.latlng).setContent('<button class="btn p" onclick="SS.go('+e.latlng.lat+','+e.latlng.lng+')">'+T(30)+'</button>').openOn(map);
+});
+function setDest(ll,name){
+  map.closePopup();S.dest={ll:ll,name:name||''+T(31)+''};
+  if(destMark)map.removeLayer(destMark);
+  destMark=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="pin">📍</div>',iconSize:[30,30],iconAnchor:[15,30]})}).addTo(map);
+  route();
+}
+window.SS={go:function(a,b){setDest([a,b])}};
+
+/* ---------- routing ---------- */
+function route(){
+  if(!S.dest)return;
+  var from=S.me||map.getCenter();from=[from.lat!==undefined?from.lat:from[0],from.lng!==undefined?from.lng:from[1]];
+  if(!S.me){setMe(from,false);if(first){build(from);first=false}}
+  var prof=S.mode=='bike'?'routed-bike/route/v1/bike/':'routed-foot/route/v1/foot/';
+  var url='https://routing.openstreetmap.de/'+prof+from[1]+','+from[0]+';'+S.dest.ll[1]+','+S.dest.ll[0]+'?overview=full&geometries=geojson&alternatives=true';
+  $('#sheet').innerHTML='<h2>'+T(32)+'</h2>';setSheetH();
+  fetch(url).then(function(r){return r.json()}).then(function(d){
+    if(!d.routes||!d.routes.length)throw 0;
+    S.routes=d.routes.map(function(r){return mk(r.geometry.coordinates.map(function(c){return [c[1],c[0]]}))});
+  }).catch(function(){
+    S.routes=[mk([from,S.dest.ll])];toast(''+T(33)+'','var(--org)');
+  }).then(function(){
+    var minR=Math.min.apply(null,S.routes.map(function(r){return r.risk})),minT=Math.min.apply(null,S.routes.map(function(r){return r.min}));
+    S.routes.forEach(function(r,i){r.tags=[];if(r.risk==minR)r.tags.push('s');if(r.min==minT)r.tags.push('f')});
+    S.sel=S.routes.reduce(function(b,r,i){return r.risk<S.routes[b].risk?i:b},0);
+    S.seen={};draw();render();
+  });
+}
+function mk(pts){
+  var d=0,i;for(i=1;i<pts.length;i++)d+=hav(pts[i-1],pts[i]);
+  var hit={},risk=0,zs=zonesFor();
+  pts.forEach(function(p,idx){zs.forEach(function(z,zi){if(hav(p,z.p)<z.r){if(!hit[zi]){hit[zi]=1;risk+=LV[z.l].w*2}risk+=LV[z.l].w*.2}})});
+  var near=Object.keys(hit).map(function(k){return zs[k]}).sort(function(a,b){return LV[b.l].w-LV[a.l].w});
+  return {pts:pts,m:d,min:Math.max(1,Math.round(d/(S.mode=='bike'?250:83))),risk:Math.round(risk*10)/10,zones:near};
+}
+function band(r){return r.risk>=6?[''+T(36)+'','var(--red)']:r.risk>=2.5?[''+T(37)+'','var(--org)']:[''+T(38)+'','var(--grn)']}
+function draw(){
+  routeLayer.clearLayers();
+  S.routes.forEach(function(r,i){if(i!=S.sel)L.polyline(r.pts,{color:'#8a9a97',weight:6,opacity:.7}).addTo(routeLayer).on('click',function(){S.sel=i;draw();render()})});
+  var r=S.routes[S.sel];L.polyline(r.pts,{color:'#fff',weight:10}).addTo(routeLayer);
+  var pl=L.polyline(r.pts,{color:'#2f7bf0',weight:6}).addTo(routeLayer);
+  map.fitBounds(pl.getBounds(),{padding:[60,60],paddingTopLeft:[40,150]});
+}
+
+/* ---------- sheet ---------- */
+var TIPS={get walk(){return [''+T(39)+'',''+T(40)+'',''+T(41)+'']},get bike(){return [''+T(42)+'',''+T(43)+'',''+T(44)+'']}};
+function render(){
+  var sh=$('#sheet');
+  if(S.trip){
+    var r=S.routes[S.sel];
+    sh.innerHTML='<h2>'+T(45)+''+esc(S.dest.name)+'</h2><p class="sm">'+T(46)+'<b id="rem">'+r.min+'</b> '+T(47)+'</p><div class="row"><button class="btn r" data-a="sos">'+T(48)+'</button><button class="btn" data-a="stop">'+T(49)+'</button></div>';
+  }else if(S.dest&&S.routes.length){
+    var h='<h2>'+T(50)+''+esc(S.dest.name)+'</h2><div class="seg"><button data-m="walk" aria-pressed="'+(S.mode=='walk')+'">🚶 '+T(51)+'</button><button data-m="bike" aria-pressed="'+(S.mode=='bike')+'">🚲 '+T(52)+'</button></div>';
+    S.routes.forEach(function(r,i){var b=band(r);h+='<button class="ro" data-r="'+i+'" aria-pressed="'+(i==S.sel)+'"><span><b>'+r.min+' '+T(47)+'</b> · '+(r.m/1000).toFixed(1)+' '+T(53)+'<br><span class="sm">'+(r.tags.map(function(k){return k=='s'?T(34):T(35)}).join(' · ')||T(54))+'</span></span><span class="badge" style="background:'+b[1]+'">'+b[0]+'</span></button>'});
+    var z=S.routes[S.sel].zones;
+    h+=z.length?'<h3 style="margin:10px 0 2px;font-size:14px">'+T(55)+'</h3>'+z.map(function(x){return '<div class="warn" style="--c:'+LV[x.l].c+'"><b>'+x.t+'</b><br>'+x.a+'</div>'}).join(''):'<div class="warn" style="--c:var(--grn)">'+T(56)+'</div>';
+    h+='<p class="sm" style="margin:8px 0 0"><b>'+T(57)+'</b> '+TIPS[S.mode].join(' · ')+'</p><div class="row"><button class="btn p" data-a="start">'+T(58)+'</button><button class="btn" data-a="sim">'+T(59)+'</button><button class="btn" data-a="clear">'+T(60)+'</button></div>';
+    sh.innerHTML=h;
+  }else{
+    sh.innerHTML='<h2>'+T(61)+'</h2><p class="sm" style="margin:0">'+T(62)+'</p>';
+  }
+  setSheetH();
+}
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+$('#sheet').onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.m){S.mode=b.dataset.m;route()}
+  else if(b.dataset.r){S.sel=+b.dataset.r;draw();render()}
+  else if(b.dataset.a=='start')startTrip(false);
+  else if(b.dataset.a=='sim')startTrip(true);
+  else if(b.dataset.a=='stop')stopTrip(true);
+  else if(b.dataset.a=='sos')openView('sos');
+  else if(b.dataset.a=='clear'){S.dest=null;S.routes=[];routeLayer.clearLayers();if(destMark)map.removeLayer(destMark);render()}
+};
+
+/* ---------- trip & live warnings ---------- */
+function checkZones(ll){
+  zonesFor().forEach(function(z,i){
+    var k=z.t,d=hav(ll,z.p);
+    if(d<z.r+60&&!S.seen[k]){S.seen[k]=1;toast('⚠ '+LV[z.l].n+': '+z.t+' — '+z.a,LV[z.l].c,9000);if(navigator.vibrate)navigator.vibrate([200,100,200])}
+    if(d>z.r+200)delete S.seen[k];
+  });
+}
+function startTrip(sim){
+  S.trip=true;S.seen={};render();
+  if(sim){var pts=S.routes[S.sel].pts,step=Math.max(1,Math.floor(pts.length/120)),i=0;clearInterval(S.sim);
+    S.sim=setInterval(function(){i+=step;if(i>=pts.length){stopTrip(false);toast(''+T(63)+'','var(--grn)');return}setMe(pts[i],false);map.panTo(pts[i],{animate:true})},500);
+  }else if(navigator.geolocation){
+    S.watch=navigator.geolocation.watchPosition(function(p){setMe([p.coords.latitude,p.coords.longitude],false);map.panTo(S.me);
+      var e=S.routes[S.sel].pts;if(hav(S.me,e[e.length-1])<30){stopTrip(false);toast(''+T(63)+'','var(--grn)')}},function(){toast(''+T(64)+'','var(--org)')},{enableHighAccuracy:true});
+  }
+}
+function stopTrip(r){S.trip=false;clearInterval(S.sim);if(S.watch!=null)navigator.geolocation.clearWatch(S.watch);S.watch=null;render()}
+
+/* ---------- pages ---------- */
+function li(a){return '<ul>'+a.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>'}
+function pages(){$('#tips').innerHTML='<h1>'+T(65)+'</h1><p class="sm">'+T(66)+'</p>'
++'<div class="card"><b>'+T(67)+'</b><br><span style="color:var(--red)">●</span> '+T(68)+'<span style="color:var(--org)">●</span> '+T(69)+'<span style="color:var(--yel)">●</span> '+T(70)+'<span style="color:var(--grn)">●</span> '+T(71)+'</div>'
++'<h3>🚶 '+T(72)+'</h3><div class="card do">'+li([''+T(73)+'',''+T(74)+'',''+T(75)+'',''+T(76)+'',''+T(77)+'',''+T(78)+''])+'</div>'
++'<h3>🚶 '+T(79)+'</h3><div class="card dont">'+li([''+T(80)+'',''+T(81)+'',''+T(82)+'',''+T(83)+''])+'</div>'
++'<h3>⚠ '+T(84)+'</h3><div class="card">'+li([''+T(85)+'',''+T(86)+'',''+T(87)+'',''+T(88)+''])+'</div>'
++'<h3>🚲 '+T(89)+'</h3><div class="card do"><b>'+T(90)+'</b>'+li([''+T(91)+'',''+T(92)+'',''+T(93)+''])+'<b>'+T(94)+'</b>'+li([''+T(95)+'',''+T(96)+'',''+T(97)+'',''+T(98)+'',''+T(99)+'',''+T(100)+''])+'</div>'
++'<h3>🚑 '+T(101)+'</h3><div class="card">'+li([''+T(102)+'',''+T(103)+'',''+T(104)+'',''+T(105)+''])+'</div>';
+$('#sosp').innerHTML='<h1>'+T(106)+'</h1><p class="sm">'+T(107)+'</p>'
++'<a class="call" href="tel:191"><span>'+T(108)+'<small>'+T(109)+'</small></span><span class="n">191</span></a>'
++'<a class="call b" href="tel:1669"><span>'+T(110)+'<small>'+T(111)+'</small></span><span class="n">1669</span></a>'
++'<a class="call b" href="tel:199"><span>'+T(112)+'<small>'+T(113)+'</small></span><span class="n">199</span></a>'
++'<a class="call b" href="tel:1155"><span>'+T(114)+'<small>'+T(115)+'</small></span><span class="n">1155</span></a>'
++'<a class="call b" href="tel:1193"><span>'+T(116)+'<small>'+T(117)+'</small></span><span class="n">1193</span></a>'
++'<div class="row"><button class="btn p" id="share">📍 '+T(118)+'</button><button class="btn" id="near">'+T(119)+'</button></div>'
++'<p class="sm">'+T(120)+'</p>';
+$('#share').onclick=function(){
+  function go(ll){var u='https://maps.google.com/?q='+ll[0]+','+ll[1],t=''+T(121)+''+u;
+    if(navigator.share)navigator.share({title:''+T(122)+'',text:t}).catch(function(){});else if(navigator.clipboard){navigator.clipboard.writeText(t);toast(''+T(123)+'','var(--grn)')}}
+  if(S.me)go(S.me);else navigator.geolocation.getCurrentPosition(function(p){go([p.coords.latitude,p.coords.longitude])},function(){toast(''+T(64)+'','var(--org)')});
+};
+$('#near').onclick=function(){
+  var m=S.me||[map.getCenter().lat,map.getCenter().lng],b=S.safe.slice().sort(function(a,c){return hav(m,a.p)-hav(m,c.p)})[0];
+  openView('map');S.mode='walk';setDest(b.p,b.t);
+};}
+function openView(v){
+  $('#p-tips').hidden=v!='tips';$('#p-sos').hidden=v!='sos';
+  document.querySelectorAll('.nav button').forEach(function(b){b.setAttribute('aria-current',b.dataset.v==v)});
+  if(v=='map')setTimeout(function(){map.invalidateSize()},50);
+}
+document.querySelector('.nav').onclick=function(e){var b=e.target.closest('button');if(b)openView(b.dataset.v)};
+$('#sos').onclick=function(){openView('sos')};
+
+function applyLang(){
+  document.documentElement.lang=lang;document.title='SafeStep – '+T(61);
+  $('#q').placeholder=T(124);$('#q').setAttribute('aria-label',T(124));
+  $('#lg').setAttribute('aria-label',T(127));$('#loc').setAttribute('aria-label',T(122));$('#sos').setAttribute('aria-label',T(106));
+  var ic=['🗺️','🛡️','🚨'],ks=[125,126,106];
+  document.querySelectorAll('.nav button').forEach(function(b,i){b.innerHTML='<span>'+ic[i]+'</span>'+T(ks[i])});
+  build(S.c||[13.7563,100.5018]);drawChips();pages();
+  S.routes=S.routes.map(function(r){var n=mk(r.pts);n.tags=r.tags;return n});S.seen={};
+  $('#lgm').innerHTML=LG.map(function(l){return '<button data-g="'+l[0]+'">'+(l[0]==lang?'✓ ':'')+l[1]+'</button>'}).join('');
+  render();
+}
+$('#lg').onclick=function(){$('#res').hidden=true;$('#lgm').hidden=!$('#lgm').hidden};
+$('#lgm').onclick=function(e){var b=e.target.closest('button');if(!b)return;lang=b.dataset.g;try{localStorage.setItem('ss_lang',lang)}catch(x){}$('#lgm').hidden=true;applyLang()};
+map.on('click',function(){$('#lgm').hidden=true});
+applyLang();
+if(navigator.geolocation)locate();
+})();
+</script></body></html>
